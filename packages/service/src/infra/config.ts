@@ -29,6 +29,7 @@ export interface ServiceConfig {
     credentialId: string;
     modelProviderId: string;
     modelId: string;
+    thinkingLevel: string;
 
     create: {
       scanTimeoutHours: number;
@@ -136,6 +137,7 @@ export function loadConfig(): ServiceConfig {
       credentialId: optionalEnv("VULNHUNTER_CREDENTIAL_ID", ""),
       modelProviderId: optionalEnv("VULNHUNTER_MODEL_PROVIDER_ID", ""),
       modelId: optionalEnv("VULNHUNTER_MODEL_ID", ""),
+      thinkingLevel: optionalEnv("VULNHUNTER_THINKING_LEVEL", "high"),
       create: {
         scanTimeoutHours: Number(optionalEnv("VH_SCAN_TIMEOUT_HOURS", "24")),
         maxItemsPerRecon: Number(optionalEnv("VH_MAX_ITEMS_PER_RECON", "10")),

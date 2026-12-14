@@ -22,7 +22,11 @@ export function initVulnHunterClient(config: ServiceConfig): VulnHunterClient {
     }
     const model =
       config.vulnhunter.modelProviderId && config.vulnhunter.modelId
-        ? { providerId: config.vulnhunter.modelProviderId, modelId: config.vulnhunter.modelId }
+        ? {
+            providerId: config.vulnhunter.modelProviderId,
+            modelId: config.vulnhunter.modelId,
+            thinkingLevel: config.vulnhunter.thinkingLevel || "high",
+          }
         : undefined;
     logger.info(
       { baseUrl: config.vulnhunter.baseUrl, hasExplicitModel: Boolean(model) },
