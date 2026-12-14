@@ -32,6 +32,7 @@ import {
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_UPLOAD_TIMEOUT_MS = 300_000;
 const MAX_PROJECT_NAME_LEN = 120;
+const MAX_TASK_NAME_LEN = 80;
 const MAX_VULN_FOCUS_LEN = 500;
 const V3_ACTIVE_STATUSES = new Set(["starting", "running", "paused"]);
 
@@ -44,6 +45,7 @@ const BINARY_EXTS = new Set([
 export interface V3ModelSelection {
   providerId: string;
   modelId: string;
+  thinkingLevel?: string;
 }
 
 export interface V3VulnHunterClientOpts {
@@ -332,12 +334,16 @@ export class V3VulnHunterClient implements VulnHunterClient {
   ): Promise<{ taskId: string }> {
     const body: Record<string, unknown> = {
       type: "code-audit",
-      name: displayName.slice(0, MAX_PROJECT_NAME_LEN),
+      name: displayName.slice(0, MAX_TASK_NAME_LEN),
       params: this.buildTaskParams(opts),
       source: { project: projectId },
     };
     if (this.model) {
-      body.model = this.model;
+      body.model = {
+        providerId: this.model.providerId,
+        modelId: this.model.modelId,
+        thinkingLevel: this.model.thinkingLevel ?? "high",
+      };
     }
 
     const res = await this.request("POST", "/api/tasks", { body });

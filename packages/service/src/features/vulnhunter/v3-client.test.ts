@@ -72,7 +72,7 @@ describe("V3VulnHunterClient", () => {
         vuln_focus: "A".repeat(500),
       },
       source: { project: "proj_01" },
-      model: { providerId: "prov_1", modelId: "claude-sonnet" },
+      model: { providerId: "prov_1", modelId: "claude-sonnet", thinkingLevel: "high" },
     });
   });
 
