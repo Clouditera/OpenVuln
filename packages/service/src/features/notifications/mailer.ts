@@ -9,6 +9,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let busy = false;
 let transport: Transporter | null = null;
 let publicBaseUrl = "https://openvuln.clouditera.com";
+let spaceUrl = "";
 
 function buildTransport(cfg: ServiceConfig): Transporter | null {
   if (!cfg.notify.emailEnabled) return null;
@@ -49,11 +50,16 @@ function normalizePayload(raw: unknown): ScanCompletedPayload {
   };
 }
 
-function renderEmail(raw: ScanCompletedPayload, base: string): { subject: string; text: string } {
+function renderEmail(
+  raw: ScanCompletedPayload,
+  base: string,
+  space = "",
+): { subject: string; text: string } {
   const p = normalizePayload(raw);
   const c = p.counts;
   const total = (c.critical ?? 0) + (c.high ?? 0) + (c.medium ?? 0) + (c.low ?? 0);
   const link = `${base.replace(/\/$/, "")}/p/${p.owner_login}/${p.name}`;
+  const spaceLine = space.trim() ? [`Space: ${space.trim().replace(/\/$/, "")}`] : [];
 
   if (p.no_value || total === 0) {
     return {
@@ -62,6 +68,7 @@ function renderEmail(raw: ScanCompletedPayload, base: string): { subject: string
         `Project: ${p.full_name}`,
         `Scan finished with no public-severity findings.`,
         `View: ${link}`,
+        ...spaceLine,
         ``,
         `— OpenVuln`,
       ].join("\n"),
@@ -73,6 +80,7 @@ function renderEmail(raw: ScanCompletedPayload, base: string): { subject: string
       `Project: ${p.full_name}`,
       `Findings: critical ${c.critical ?? 0} / high ${c.high ?? 0} / medium ${c.medium ?? 0} / low ${c.low ?? 0}`,
       `View: ${link}`,
+      ...spaceLine,
       ``,
       `This email contains summary counts only — no vulnerability details.`,
       `— OpenVuln`,
@@ -85,7 +93,7 @@ export async function mailerTick(fromAddr: string): Promise<void> {
   await storage.markEmailSkippedNoAddress();
   const pending = await storage.listPendingEmail(5);
   for (const row of pending) {
-    const { subject, text } = renderEmail(row.payload, publicBaseUrl);
+    const { subject, text } = renderEmail(row.payload, publicBaseUrl, spaceUrl);
     try {
       await transport.sendMail({
         from: fromAddr,
@@ -112,7 +120,8 @@ export async function mailerTick(fromAddr: string): Promise<void> {
 export function startMailer(config: ServiceConfig): void {
   if (timer) return;
   transport = buildTransport(config);
-  publicBaseUrl = config.publicBaseUrl;
+  publicBaseUrl = config.notify.emailPublicBaseUrl || config.publicBaseUrl;
+  spaceUrl = config.notify.emailSpaceUrl;
   if (!transport) {
     logger.info("Mailer not started (SMTP disabled or incomplete)");
     return;
@@ -148,7 +157,8 @@ export function stopMailer(): void {
 export async function runMailerOnce(config: ServiceConfig): Promise<void> {
   if (!transport) {
     transport = buildTransport(config);
-    publicBaseUrl = config.publicBaseUrl;
+    publicBaseUrl = config.notify.emailPublicBaseUrl || config.publicBaseUrl;
+  spaceUrl = config.notify.emailSpaceUrl;
   }
   if (!transport) return;
   await mailerTick(config.smtp.from || config.smtp.user);
