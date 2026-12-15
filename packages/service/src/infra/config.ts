@@ -75,7 +75,11 @@ export interface ServiceConfig {
     password: string;
     from: string;
   };
-  notify: { emailEnabled: boolean };
+  notify: {
+    emailEnabled: boolean;
+    emailPublicBaseUrl: string;
+    emailSpaceUrl: string;
+  };
   log: { level: string };
 }
 
@@ -204,6 +208,8 @@ export function loadConfig(): ServiceConfig {
     },
     notify: {
       emailEnabled: optionalEnv("NOTIFY_EMAIL_ENABLED", "true") === "true",
+      emailPublicBaseUrl: optionalEnv("NOTIFY_EMAIL_PUBLIC_BASE_URL", "").trim() || publicBaseUrl,
+      emailSpaceUrl: optionalEnv("NOTIFY_EMAIL_SPACE_URL", "").trim(),
     },
     log: {
       level: optionalEnv("LOG_LEVEL", "info"),
